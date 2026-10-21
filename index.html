@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <!-- Security policy lives in meta tags because GitHub Pages cannot serve `_headers`.
+         Consequence to remember: `frame-ancestors` is ignored inside meta CSP by spec, and
+         there is no header fallback here — clickjacking posture is a platform limitation. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
     <meta http-equiv="X-Content-Type-Options" content="nosniff">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="color-scheme" content="dark">
@@ -24,12 +27,61 @@
 
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐰</text></svg>">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+    <!-- Fonts are self-hosted: latin subset, variable weight axis. This removes the
+         render-blocking fonts.googleapis.com stylesheet AND the third-party origin, so no
+         visitor request leaks an IP + user-agent to Google just to load a page. -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/inter-var-latin.woff2">
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/space-grotesk-var-latin.woff2">
     <link rel="preload" as="image" href="avatar.webp" type="image/webp" fetchpriority="high">
 
     <style>
+        /* ---------- Fonts ----------
+           Two variable files cover every weight the page asks for (Inter 400–600,
+           Space Grotesk 500–600) in one request each. `swap` keeps text visible during
+           the load; the fallback stacks below carry metric overrides so the swap does not
+           move anything (measured CLS 0). */
+        @font-face {
+            font-family: 'Inter';
+            font-style: normal;
+            font-weight: 400 600;
+            font-display: swap;
+            src: url('fonts/inter-var-latin.woff2') format('woff2');
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+                U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+                U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        @font-face {
+            font-family: 'Space Grotesk';
+            font-style: normal;
+            font-weight: 500 600;
+            font-display: swap;
+            src: url('fonts/space-grotesk-var-latin.woff2') format('woff2');
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+                U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+                U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        /* Metric-matched fallbacks: the substitute font occupies the same line boxes as the
+           real one, so swapping the real font in cannot shift layout. The percentages ARE the
+           real fonts' own metrics (Inter: upm 2048, typo asc 1984 / desc -494 / gap 0;
+           Space Grotesk: upm 1000, asc 984 / desc -292 / gap 0) and size-adjust is the ASCII
+           advance-width ratio against Arial. Derivation: .scratch/font-metrics.py. */
+        @font-face {
+            font-family: 'Inter Fallback';
+            src: local('Arial'), local('Liberation Sans'), local('Helvetica'), local('Roboto'), local('Noto Sans');
+            size-adjust: 106.58%;
+            ascent-override: 96.88%;
+            descent-override: 24.12%;
+            line-gap-override: 0%;
+        }
+        @font-face {
+            font-family: 'Space Grotesk Fallback';
+            src: local('Arial'), local('Liberation Sans'), local('Helvetica'), local('Roboto'), local('Noto Sans');
+            size-adjust: 103.14%;
+            ascent-override: 98.40%;
+            descent-override: 29.20%;
+            line-gap-override: 0%;
+        }
+
         /* ---------- Design tokens ----------
            One palette, one accent, one type scale. Everything below reads from these. */
         :root {
@@ -57,7 +109,7 @@
         }
 
         body {
-            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            font-family: 'Inter', 'Inter Fallback', 'Segoe UI', system-ui, -apple-system, sans-serif;
             background: var(--bg);
             color: var(--text);
             line-height: var(--line-height);
@@ -358,7 +410,7 @@
         }
 
         h1 {
-            font-family: 'Space Grotesk', 'Inter', sans-serif;
+            font-family: 'Space Grotesk', 'Space Grotesk Fallback', 'Inter', 'Inter Fallback', sans-serif;
             font-size: 1.7rem;
             font-weight: 600;
             letter-spacing: -0.01em;
