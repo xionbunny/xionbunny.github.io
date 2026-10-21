@@ -287,7 +287,9 @@
             border-radius: 1.5px;
             pointer-events: none;
             background: linear-gradient(90deg, transparent, var(--train, rgba(170, 210, 250, 0.12)));
-            animation: train-glow 4.5s ease-out forwards;
+            /* `both` holds opacity 0 across the JS animation-delay, so the train fades in as
+               the head arrives instead of flashing at full opacity before its delay starts. */
+            animation: train-glow 2.2s ease-out both;
         }
         @keyframes train-glow { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
         /* Satellites: steady, non-twinkling, straight-line movers that flare briefly as they
@@ -714,15 +716,11 @@
             // Shooting stars — randomized position, angle, speed, and interval
             var starContainer = document.getElementById('shootingStars');
             if (starContainer) {
-                var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                var reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
                 function spawnShootingStar() {
                     var el = document.createElement('div');
                     var fireball = Math.random() < 0.12;
                     el.className = 'shooting-star' + (fireball ? ' shooting-star--fireball' : '');
-
-                    // Start position — biased toward upper portion of viewport
-                    var sx = 5 + Math.random() * 85;   // 5–90 vw
-                    var sy = 3 + Math.random() * 48;   // 3–51 vh
 
                     // Direction — mostly right-to-left or left-to-right, always downward
                     var goingRight = Math.random() > 0.3;
@@ -736,9 +734,31 @@
                     var tailLen = 55 + Math.random() * 70; // 55–125px
                     var thickness = 1.2;
 
-                    // Travel distance (px) — enough to cross a good chunk of viewport
-                    var vw = window.innerWidth;
-                    var travelPx = (30 + Math.random() * 35) * (vw / 100);
+                    // Geometry, resolved in px once at spawn. The head sits at the tail's right
+                    // edge and the element rotates about that edge, so the swept path is a
+                    // straight line from the tip and the tail always trails uphill behind it.
+                    // Because the tail points BACKWARDS, the streak spans
+                    //   cos(angle) * (tailLen + travel) horizontally
+                    //   sin(angle) * (tailLen + travel) vertically
+                    // Deriving both the start position and the travel distance from that span —
+                    // rather than sampling raw vw/vh — is what keeps a meteor on screen for its
+                    // whole flight. On a 390x844 phone the old 5–90vw start left 15.4% of meteors
+                    // already off-screen at spawn and wasted ~54px of travel per streak.
+                    var vw = window.innerWidth, vh = window.innerHeight;
+                    var rad = angle * Math.PI / 180;
+                    var cosT = Math.abs(Math.cos(rad)), sinT = Math.sin(rad);
+                    var margin = Math.max(8, Math.round(Math.min(vw, vh) * 0.04));
+                    var maxTravel = Math.min((vw - 2 * margin) / cosT, (vh - 2 * margin) / sinT) - tailLen;
+                    var travelPx = Math.min((30 + Math.random() * 35) * (vw / 100), Math.max(90, maxTravel));
+
+                    // Tip start position — anywhere in the window that keeps both the tail's far
+                    // end and the end of the path on screen, biased toward the upper sky.
+                    var tipMinX = goingRight ? margin + cosT * tailLen : margin + cosT * travelPx;
+                    var tipMaxX = goingRight ? vw - margin - cosT * travelPx : vw - margin - cosT * tailLen;
+                    var tipX = tipMinX + Math.random() * Math.max(0, tipMaxX - tipMinX);
+                    var tipMinY = margin + sinT * tailLen;
+                    var tipMaxY = vh - margin - sinT * travelPx;
+                    var tipY = tipMinY + Math.random() * Math.max(0, tipMaxY - tipMinY) * 0.62;
 
                     // Brightness variation
                     var alpha = 0.45 + Math.random() * 0.20;
@@ -746,8 +766,8 @@
                     var glow = glowColors[(Math.random() * glowColors.length) | 0];
 
                     el.style.cssText =
-                        'top:' + sy + 'vh;' +
-                        'left:' + sx + 'vw;' +
+                        'top:' + (tipY - thickness / 2).toFixed(1) + 'px;' +
+                        'left:' + (tipX - tailLen).toFixed(1) + 'px;' +
                         'width:' + tailLen + 'px;' +
                         'height:' + thickness + 'px;' +
                         'border-radius:' + thickness + 'px;' +
@@ -758,13 +778,28 @@
 
                     starContainer.appendChild(el);
 
-                    // Ionized train lingers after the head has travelled on
+                    // Ionized train — residue of the path the head has already travelled, so it
+                    // has to lie ON that path. Anchored at the path's END with transform-origin
+                    // 100% 50% (its bright end), the body runs backwards along the same line and
+                    // trainLen <= 0.9 * travelPx keeps it inside the swept segment. Placing it at
+                    // the spawn point instead — as this did before — extended it backwards from
+                    // the START: a second streak ~173px from the head, glowing for 4.5s after a
+                    // 0.65–1.95s meteor was already gone.
                     var train = null;
                     if (fireball) {
+                        var trainLen = Math.min(tailLen * 1.6, travelPx * 0.9);
+                        var endX = tipX + (goingRight ? 1 : -1) * cosT * travelPx;
+                        var endY = tipY + sinT * travelPx;
                         train = document.createElement('div');
                         train.className = 'meteor-train';
-                        train.style.cssText = 'top:' + sy + 'vh;left:' + sx + 'vw;width:' + tailLen + 'px;' +
-                            'transform:rotate(' + angle + 'deg);transform-origin:100% 50%;--train:' + glow + ';';
+                        train.style.cssText = 'top:' + (endY - 0.75).toFixed(1) + 'px;' +
+                            'left:' + (endX - trainLen).toFixed(1) + 'px;width:' + trainLen.toFixed(1) + 'px;' +
+                            'transform:rotate(' + angle + 'deg);transform-origin:100% 50%;--train:' + glow + ';' +
+                            // Never appear before the head is 55% in, and never let the flare
+                            // peak (delay + 20% of 2.2s = 440ms) land while the head is still
+                            // bright — the train should flare as the meteor dies, not in front
+                            // of a live one.
+                            'animation-delay:' + Math.max(Math.round(dur * 0.55), Math.round(dur - 440)) + 'ms;';
                         starContainer.appendChild(train);
                         train.addEventListener('animationend', function () { train.remove(); });
                     }
@@ -798,6 +833,7 @@
                 }
 
                 function spawnLoop() {
+                    if (!skyRunning) return;
                     // Pause while the tab is hidden instead of burning timers off-screen.
                     if (document.hidden) {
                         setTimeout(spawnLoop, 5000);
@@ -812,12 +848,25 @@
                 }
 
                 function satelliteLoop() {
+                    if (!skyRunning) return;
                     if (document.hidden) { setTimeout(satelliteLoop, 8000); return; }
                     spawnSatellite();
                     setTimeout(satelliteLoop, 24000 + Math.random() * 36000);
                 }
 
-                if (!reduceMotion) { spawnLoop(); satelliteLoop(); }
+                // Reduced motion is read live rather than once at load, so toggling the OS
+                // setting starts or idles the spawn loops without needing a reload.
+                var skyRunning = false;
+                function startSky() {
+                    if (skyRunning || reduceMotionQuery.matches) return;
+                    skyRunning = true;
+                    spawnLoop();
+                    satelliteLoop();
+                }
+                reduceMotionQuery.addEventListener('change', function (event) {
+                    if (event.matches) { skyRunning = false; } else { startSky(); }
+                });
+                startSky();
             }
 
             // Graceful fallback if the avatar image is missing
