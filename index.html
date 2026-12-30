@@ -158,6 +158,7 @@
             inset: -6%;
             z-index: -2;
             pointer-events: none;
+            opacity: 0.78;
             animation: starfield-drift 200s linear infinite alternate;
             will-change: transform;
             /* Fade the field toward the horizon: dense at the zenith, thin at the bottom. */
@@ -304,6 +305,7 @@
             z-index: -1;
             pointer-events: none;
             overflow: hidden;
+            opacity: 0.72;
         }
         .shooting-star {
             position: absolute;
@@ -381,7 +383,7 @@
             border: 1px solid var(--line);
             /* Two shadows: a tight contact shadow that anchors the card, and a wide
                ambient one that lifts it off the sky. */
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.30), 0 18px 40px rgba(0, 0, 0, 0.40);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.30), 0 18px 40px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.06);
             animation: fadeUp 0.5s ease-out backwards;
         }
 
@@ -395,9 +397,9 @@
             height: 124px;
             margin: 0 auto calc(var(--space) * 3);
             border-radius: 50%;
-            border: 1px solid var(--line-strong);
+            border: 1px solid color-mix(in srgb, #8d78d8 45%, var(--line-strong));
             background: #0d1521;
-            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), 0 0 22px rgba(109, 127, 211, 0.16);
         }
         .profile-pic {
             position: absolute;
@@ -435,15 +437,23 @@
         }
 
         /* ---------- Links ---------- */
+        .links-heading {
+            margin-top: calc(var(--space) * 3.5);
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+        }
         .links {
             display: flex;
             flex-direction: column;
             gap: calc(var(--space) * 1.5);
-            margin-top: calc(var(--space) * 3.5);
+            margin-top: calc(var(--space) * 2);
         }
         .link-card {
             display: grid;
-            grid-template-columns: 20px 1fr 16px;
+            grid-template-columns: 40px 1fr 16px;
             align-items: center;
             gap: calc(var(--space) * 1.5);
             padding: calc(var(--space) * 1.625) calc(var(--space) * 2);
@@ -479,6 +489,15 @@
             border-color: color-mix(in srgb, var(--accent) 55%, transparent);
         }
 
+        .icon-tile {
+            display: grid;
+            place-items: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 9px;
+            border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+            background: color-mix(in srgb, var(--accent) 12%, transparent);
+        }
         .link-card .icon {
             width: 20px;
             height: 20px;
@@ -489,10 +508,18 @@
             transform: scale(1.06);
         }
         .link-card .label {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
             font-size: 0.95rem;
             font-weight: 500;
             letter-spacing: 0.01em;
             line-height: 1.35;
+        }
+        .link-card .handle {
+            font-size: 0.78rem;
+            font-weight: 400;
+            color: var(--text-dim);
         }
         /* Trailing arrow: fills the right column so the row reads as a list, not a
            centred badge, and gives the hover state somewhere to land. */
@@ -511,8 +538,7 @@
             transform: translateX(2px);
         }
 
-        /* Per-platform accents — brand-faithful, used only on the icon and the hover
-           border. Cards sit on a neutral line at rest so the list reads as one system. */
+        /* Per-platform accents appear on the icon tiles and hover borders. */
         .discord     { --accent: #5865F2; }
         .twitter     { --accent: #1DA1F2; }
         .bluesky     { --accent: #1185FE; }
@@ -615,32 +641,43 @@
             <div class="rule" aria-hidden="true"></div>
         </header>
 
+        <h2 class="links-heading">Find me here</h2>
         <section class="links" aria-label="Social links">
             <a class="link-card discord" href="https://discord.com/users/641416678122586143" target="_blank" rel="noopener noreferrer me">
+                <span class="icon-tile">
                 <svg class="icon icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>
-                <span class="label">Discord (XionBunny)</span>
+                </span>
+                <span class="label">Discord<span class="handle">XionBunny</span></span>
                 <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>
             </a>
             <a class="link-card twitter" href="https://twitter.com/xionbunny" target="_blank" rel="noopener noreferrer me">
+                <span class="icon-tile">
                 <svg class="icon icon-svg" viewBox="-2.8 -2.8 29.6 29.6" aria-hidden="true" focusable="false"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg>
-                <span class="label">Twitter (@xionbunny)</span>
+                </span>
+                <span class="label">Twitter<span class="handle">@xionbunny</span></span>
                 <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>
             </a>
             <a class="link-card bluesky" href="https://bsky.app/profile/xionbunny.bsky.social" target="_blank" rel="noopener noreferrer me">
+                <span class="icon-tile">
                 <svg class="icon icon-svg" viewBox="0 0 600 530" aria-hidden="true" focusable="false">
                     <path d="m135.72 44.03c66.496 49.921 138.02 151.14 164.28 205.46 26.262-54.316 97.782-155.54 164.28-205.46 47.98-36.021 125.72-63.892 125.72 24.795 0 17.712-10.155 148.79-16.111 170.07-20.703 73.984-96.144 92.854-163.25 81.433 117.3 19.964 147.14 86.092 82.697 152.22-122.39 125.59-175.91-31.511-189.63-71.766-2.514-7.3797-3.6904-10.832-3.7077-7.8964-0.0174-2.9357-1.1937 0.51669-3.7077 7.8964-13.714 40.255-67.233 197.36-189.63 71.766-64.444-66.128-34.605-132.26 82.697-152.22-67.108 11.421-142.55-7.4491-163.25-81.433-5.9562-21.282-16.111-152.36-16.111-170.07 0-88.687 77.742-60.816 125.72-24.795z"/>
                 </svg>
-                <span class="label">BlueSky (xionbunny)</span>
+                </span>
+                <span class="label">Bluesky<span class="handle">xionbunny</span></span>
                 <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>
             </a>
             <a class="link-card telegram" href="https://t.me/xionbunny" target="_blank" rel="noopener noreferrer me">
+                <span class="icon-tile">
                 <svg class="icon icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
-                <span class="label">Telegram (xionbunny)</span>
+                </span>
+                <span class="label">Telegram<span class="handle">xionbunny</span></span>
                 <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>
             </a>
             <a class="link-card kofi" href="https://ko-fi.com/xionbunny" target="_blank" rel="noopener noreferrer me">
+                <span class="icon-tile">
                 <svg class="icon icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11.351 2.715c-2.7 0-4.986.025-6.83.26C2.078 3.285 0 5.154 0 8.61c0 3.506.182 6.13 1.585 8.493c1.584 2.701 4.233 4.182 7.662 4.182h.83c4.209 0 6.494-2.234 7.637-4a9.5 9.5 0 0 0 1.091-2.338C21.792 14.688 24 12.22 24 9.208v-.415c0-3.247-2.13-5.507-5.792-5.87c-1.558-.156-2.65-.208-6.857-.208m0 1.947c4.208 0 5.09.052 6.571.182c2.624.311 4.13 1.584 4.13 4v.39c0 2.156-1.792 3.844-3.87 3.844h-.935l-.156.649c-.208 1.013-.597 1.818-1.039 2.546c-.909 1.428-2.545 3.064-5.922 3.064h-.805c-2.571 0-4.831-.883-6.078-3.195c-1.09-2-1.298-4.155-1.298-7.506c0-2.181.857-3.402 3.012-3.714c1.533-.233 3.559-.26 6.39-.26m6.547 2.287c-.416 0-.65.234-.65.546v2.935c0 .311.234.545.65.545c1.324 0 2.051-.754 2.051-2s-.727-2.026-2.052-2.026m-10.39.182c-1.818 0-3.013 1.48-3.013 3.142c0 1.533.858 2.857 1.949 3.897c.727.701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896c1.117-1.039 1.974-2.364 1.974-3.897c0-1.662-1.247-3.142-3.039-3.142c-1.065 0-1.792.545-2.338 1.298c-.493-.753-1.246-1.298-2.312-1.298"/></svg>
-                <span class="label">Ko-fi (xionbunny)</span>
+                </span>
+                <span class="label">Ko-fi<span class="handle">xionbunny</span></span>
                 <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>
             </a>
         </section>
@@ -931,14 +968,14 @@
                     if (Math.random() < 0.12) {
                         setTimeout(function () { spawnShootingStar(); }, 400 + Math.random() * 700);
                     }
-                    setTimeout(spawnLoop, 6000 + Math.random() * 12000);
+                    setTimeout(spawnLoop, 18000 + Math.random() * 24000);
                 }
 
                 function satelliteLoop() {
                     if (!skyRunning) return;
                     if (document.hidden) { setTimeout(satelliteLoop, 8000); return; }
                     spawnSatellite();
-                    setTimeout(satelliteLoop, 24000 + Math.random() * 36000);
+                    setTimeout(satelliteLoop, 36000 + Math.random() * 48000);
                 }
 
                 // Reduced motion is read live rather than once at load, so toggling the OS
